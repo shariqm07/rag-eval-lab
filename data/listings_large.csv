@@ -1,0 +1,61 @@
+id,area,type,size,price_crore,status,notes
+SK-101,DHA Phase 6,House,1 Kanal,8.5,Available,"Corner house with a basement, 5 bedrooms and solar panels installed. The owner is open to negotiation for cash buyers."
+SK-102,DHA Phase 8,House,10 Marla,4.2,Available,
+SK-103,Bahria Town,Apartment,2 Bed,1.6,Reserved,
+SK-104,Gulberg III,Commercial,8 Marla,12,Available,"Suitable for offices or a showroom, located on the main boulevard with dedicated parking."
+SK-105,Bahria Town,House,5 Marla,1.9,Sold,
+SK-106,DHA Phase 7,House,1 Kanal,10.3,Available,
+SK-107,DHA Phase 5,House,10 Marla,9.9,Available,
+SK-108,Gulberg II,House,1 Kanal,5.7,Available,Furnished.
+SK-109,DHA Phase 8,House,10 Marla,8.3,Available,"Owner abroad, quick deal possible."
+SK-110,DHA Phase 8,House,10 Marla,15.8,Available,
+SK-111,DHA Phase 6,House,10 Marla,12.6,Available,Furnished.
+SK-112,DHA Phase 5,House,1 Kanal,5.8,Available,Corner plot.
+SK-113,DHA Phase 7,House,12 Marla,7,Available,
+SK-114,Gulberg II,House,2 Kanal,12.4,Available,Corner plot.
+SK-115,DHA Phase 5,House,1 Kanal,10,Available,"Owner abroad, quick deal possible."
+SK-116,Gulberg III,House,10 Marla,12.4,Available,Near park and mosque.
+SK-117,DHA Phase 8,House,12 Marla,15.1,Available,Gas and electricity connected.
+SK-118,Gulberg II,House,12 Marla,9.8,Available,Near park and mosque.
+SK-119,DHA Phase 6,House,1 Kanal,6.2,Available,Recently renovated.
+SK-120,Gulberg II,House,12 Marla,16.4,Available,Gas and electricity connected.
+SK-121,DHA Phase 7,House,10 Marla,6.7,Available,Furnished.
+SK-122,DHA Phase 6,House,2 Kanal,7.1,Available,Gas and electricity connected.
+SK-123,DHA Phase 8,House,10 Marla,17.5,Available,
+SK-124,Gulberg II,House,2 Kanal,9.6,Available,Facing main road.
+SK-125,Gulberg II,House,12 Marla,12.6,Available,Gas and electricity connected.
+SK-126,DHA Phase 5,House,10 Marla,17.3,Available,Gas and electricity connected.
+SK-127,Gulberg III,House,10 Marla,6,Available,Recently renovated.
+SK-128,DHA Phase 8,House,5 Marla,2.8,Reserved,Furnished.
+SK-129,DHA Phase 7,House,5 Marla,3.1,Sold,Gas and electricity connected.
+SK-130,DHA Phase 7,House,5 Marla,3.6,Sold,
+SK-131,DHA Phase 8,House,5 Marla,3.9,Sold,Near park and mosque.
+SK-132,DHA Phase 7,Apartment,1 Bed,3,Available,Furnished.
+SK-133,DHA Phase 8,Apartment,2 Bed,1.1,Available,Gas and electricity connected.
+SK-134,DHA Phase 8,Apartment,3 Bed,1.7,Available,Corner plot.
+SK-135,DHA Phase 8,Apartment,3 Bed,1.7,Available,Furnished.
+SK-136,DHA Phase 7,Apartment,3 Bed,3.5,Available,Near park and mosque.
+SK-137,DHA Phase 6,Apartment,1 Bed,1.4,Available,Near park and mosque.
+SK-138,Gulberg III,Apartment,1 Bed,0.9,Available,Corner plot.
+SK-139,DHA Phase 7,Apartment,2 Bed,0.9,Available,Furnished.
+SK-140,Gulberg II,Apartment,2 Bed,2.7,Available,Facing main road.
+SK-141,DHA Phase 6,Apartment,3 Bed,3.4,Available,
+SK-142,DHA Phase 8,Apartment,3 Bed,3.2,Available,Furnished.
+SK-143,DHA Phase 8,Apartment,2 Bed,2,Available,Gas and electricity connected.
+SK-144,Gulberg III,Apartment,2 Bed,1.1,Available,
+SK-145,DHA Phase 6,Apartment,2 Bed,1.4,Available,Facing main road.
+SK-146,Gulberg II,Commercial,4 Marla,6.2,Sold,Corner plot.
+SK-147,Gulberg II,Commercial,4 Marla,28.6,Sold,
+SK-148,DHA Phase 5,Commercial,4 Marla,19.8,Available,Recently renovated.
+SK-149,DHA Phase 7,Commercial,1 Kanal,13.2,Available,
+SK-150,DHA Phase 8,Commercial,8 Marla,16.2,Available,
+SK-151,DHA Phase 6,Commercial,4 Marla,23.4,Sold,Recently renovated.
+SK-152,DHA Phase 8,Commercial,1 Kanal,7.8,Available,Near park and mosque.
+SK-153,Gulberg II,Commercial,8 Marla,7.4,Sold,
+SK-154,Gulberg II,Commercial,8 Marla,29.4,Available,Recently renovated.
+SK-155,Gulberg II,Commercial,8 Marla,27.6,Available,Near park and mosque.
+SK-156,Gulberg II,Commercial,1 Kanal,24.1,Available,Near park and mosque.
+SK-157,Gulberg II,Commercial,4 Marla,24.9,Available,Near park and mosque.
+SK-158,DHA Phase 6,Commercial,1 Kanal,16.6,Sold,
+SK-159,DHA Phase 5,Commercial,8 Marla,16,Available,Facing main road.
+SK-160,DHA Phase 8,Commercial,1 Kanal,29.7,Available,

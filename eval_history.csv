@@ -1,0 +1,13 @@
+2026-12-22 02:12,v2-structured,15/15,baseline,
+2026-12-22 02:23,v3-K1,8/15,baseline,What is the price of SK-101? | Is SK-101 negotiable? | Which properties are in Bahria Town? | SK-104 ki qeemat kya hai? | ghar ki qeemat kya hai SK-104 ki? | Karachi mein koi property hai? | What about its price?
+2026-12-22 12:53,v4-lang-desc,8/15,baseline,What is the price of SK-101? | Is SK-101 negotiable? | Which properties are in Bahria Town? | SK-104 ki qeemat kya hai? | ghar ki qeemat kya hai SK-104 ki? | Karachi mein koi property hai? | What about its price?
+2026-12-22 12:58,v4-lang-desc,15/15,baseline,
+2026-12-22 13:14,v4-lang-desc,19/20,baseline,Can I visit a property on Sunday?
+2026-12-22 13:28,v4-lang-desc,19/20,k=3,Can I visit a property on Sunday?
+2026-12-22 15:45,v5-rewrite,19/20,query rewriting,Can I visit a property on Sunday?
+2026-12-22 15:58,v6-short-rewrite,18/20,short rewrite max 8 words,Karachi mein koi property hai? | Can I visit a property on Sunday?
+2026-12-22 17:59,v8-structured-data,k=4,retrieval 15/15,answer 20/20,v8 structured data,
+2026-12-22 18:31,v8-structured-data,k=4,retrieval 13/15,answer 18/20,stress test 60 listings,What's the cheapest available house? | Which available houses are under 5 crore?
+2026-12-22 18:47,v9-router,k=4,data/listings_large.csv,routing 15/15,retrieval 15/15,answer 19/20,v9 router - 60 listings,Can I visit a property on Sunday?
+2026-12-22 18:55,v10-partial-context,k=4,data/listings_large.csv,routing 15/15,retrieval 15/15,answer 20/20,v10 partial context - 60,
+2026-12-22 19:01,v10-partial-context,k=4,data/listings.csv,routing 15/15,retrieval 15/15,answer 20/20,v10 partial context - 5,
