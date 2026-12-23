@@ -11,3 +11,5 @@
 2026-12-22 18:47,v9-router,k=4,data/listings_large.csv,routing 15/15,retrieval 15/15,answer 19/20,v9 router - 60 listings,Can I visit a property on Sunday?
 2026-12-22 18:55,v10-partial-context,k=4,data/listings_large.csv,routing 15/15,retrieval 15/15,answer 20/20,v10 partial context - 60,
 2026-12-22 19:01,v10-partial-context,k=4,data/listings.csv,routing 15/15,retrieval 15/15,answer 20/20,v10 partial context - 5,
+2026-12-23 01:00,v11-memory,k=4,data/listings.csv,routing 17/18,retrieval 19/19,answer 24/26,v11 memory,Can I visit a property on Sunday? | Which of them is available?
+2026-12-23 01:11,v11.1-memory,k=4,data/listings.csv,routing 17/17,retrieval 20/20,answer 25/26,v11.1 memory + restored partial-context rule,How long does the transfer take?

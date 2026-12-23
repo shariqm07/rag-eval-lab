@@ -14,7 +14,8 @@ from datetime import datetime
 from rag import ask, PROMPT_VERSION, TOP_K
 from listings import LISTINGS_FILE
 
-DELAY = 13  # router + answer = 2 LLM calls per question (Gemini free tier)
+DELAY = 13           # router + answer = 2 LLM calls per question (Gemini free tier)
+DELAY_WITH_HISTORY = 20  # + condense call
 
 CASES = [
     # --- single facts ---
@@ -42,6 +43,23 @@ CASES = [
     {"q": "What about its price?", "found": False},
     {"q": "Do you sell cars?", "found": False},
     {"q": "SK-999 ki price kya hai?", "found": False, "language": "roman_urdu"},
+
+    # --- conversation memory (fixed history -> deterministic, no extra calls) ---
+    {"q": "Is it negotiable?", "route": "knowledge", "expect": ["listing:SK-101"], "found": True, "contains": ["cash"],
+     "history": [("What is the price of SK-101?", "SK-101 is priced at 8.5 Crore PKR.")]},
+    {"q": "What is its price?", "expect": ["listing:SK-104"], "found": True, "contains": ["12"],
+     "history": [("Tell me about SK-104", "SK-104 is a commercial property in Gulberg III, suitable for offices or a showroom.")]},
+    {"q": "kya iski qeemat kam ho sakti hai?", "expect": ["listing:SK-101"], "found": True, "language": "roman_urdu",
+     "history": [("SK-101 ki qeemat kya hai?", "SK-101 ki qeemat 8.5 Crore PKR hai.")]},
+    # Route not checked: resolved IDs (knowledge) or an area filter (listing_search) are both reasonable.
+    # Product decision: the answer must say WHY neither is available (sold / reserved), not just "no match".
+    {"q": "Which of them is available?", "expect": ["listing:SK-103", "listing:SK-105"], "found": True, "contains": ["sold", "reserved"],
+     "history": [("Which properties are in Bahria Town?", "SK-103 (Apartment, 1.6 Crore, Reserved) and SK-105 (House, 1.9 Crore, Sold).")]},
+    # --- context bleeding: a NEW topic must not inherit the old one ---
+    {"q": "How much commission do you charge?", "route": "knowledge", "expect": ["fees-and-policies#0"], "found": True, "contains": ["1%"],
+     "history": [("What is the price of SK-101?", "SK-101 is priced at 8.5 Crore PKR.")]},
+    {"q": "Do you sell cars?", "found": False,
+     "history": [("What is the price of SK-101?", "SK-101 is priced at 8.5 Crore PKR.")]},
 ]
 
 
@@ -68,17 +86,33 @@ def check_answer(case, r):
     return problems
 
 
-rt_pass = rt_total = ret_pass = ret_total = ans_pass = 0
+def run_with_retry(case, attempts=2):
+    """Network/API errors are infrastructure problems, not quality failures: retry once."""
+    error = None
+    for attempt in range(attempts):
+        try:
+            return ask(case["q"], history=case.get("history")), None
+        except Exception as e:
+            error = str(e)
+            if attempt < attempts - 1:
+                time.sleep(10)
+    return None, error
+
+
+rt_pass = rt_total = ret_pass = ret_total = ans_pass = ans_total = errors = 0
 failures = []
 for i, case in enumerate(CASES, 1):
-    try:
-        r = ask(case["q"])
-        rt_problems = check_route(case, r)
-        ret_problems = check_retrieval(case, r)
-        ans_problems = check_answer(case, r)
-    except Exception as e:
-        r = {"text": "", "sources": [], "route": None, "filters": None}
-        rt_problems, ret_problems, ans_problems = [], [], [f"ERROR: {e}"]
+    r, error = run_with_retry(case)
+    if error:                               # excluded from quality scores
+        errors += 1
+        failures.append(f"ERR: {case['q']}")
+        print(f" ERR                {i:>2}. {case['q']}\n        error: {error[:150]}")
+        time.sleep(DELAY)
+        continue
+
+    rt_problems = check_route(case, r)
+    ret_problems = check_retrieval(case, r)
+    ans_problems = check_answer(case, r)
 
     if "route" in case:
         rt_total += 1
@@ -86,28 +120,33 @@ for i, case in enumerate(CASES, 1):
     if "expect" in case:
         ret_total += 1
         ret_pass += not ret_problems
+    ans_total += 1
     ans_pass += not ans_problems
 
     rt_tag = "  -   " if "route" not in case else ("Rt:ok " if not rt_problems else "Rt:BAD")
     ret_tag = "  -  " if "expect" not in case else ("R:ok " if not ret_problems else "R:BAD")
     ans_tag = "A:ok " if not ans_problems else "A:BAD"
-    print(f"{rt_tag} {ret_tag} {ans_tag} {i:>2}. {case['q']}")
+    label = f"[chat] {case['q']}" if case.get("history") else case["q"]
+    print(f"{rt_tag} {ret_tag} {ans_tag} {i:>2}. {label}")
     if rt_problems or ret_problems or ans_problems:
         failures.append(case["q"])
         print(f"        got: {r['text'][:120]}")
         print(f"        why: {'; '.join(rt_problems + ret_problems + ans_problems)}")
+        print(f"        standalone: {r.get('standalone')}")
         print(f"        route: {r.get('route')}  filters: {r.get('filters')}")
         print(f"        sources: {r['sources']}")
-    time.sleep(DELAY)
+    time.sleep(DELAY_WITH_HISTORY if case.get("history") else DELAY)
 
 rt_score = f"{rt_pass}/{rt_total}"
 ret_score = f"{ret_pass}/{ret_total}"
-ans_score = f"{ans_pass}/{len(CASES)}"
-print(f"\nROUTING: {rt_score}   RETRIEVAL: {ret_score}   ANSWER: {ans_score}   "
+ans_score = f"{ans_pass}/{ans_total}"
+print(f"\nROUTING: {rt_score}   RETRIEVAL: {ret_score}   ANSWER: {ans_score}   ERRORS: {errors}   "
       f"(prompt {PROMPT_VERSION}, k={TOP_K}, data={LISTINGS_FILE})")
+if errors:
+    print("Errors are network/API failures, excluded from scores. Rerun to cover those cases.")
 
 note = sys.argv[1] if len(sys.argv) > 1 else ""
 with open("eval_history.csv", "a", newline="", encoding="utf-8") as f:
     csv.writer(f).writerow([datetime.now().strftime("%Y-%m-%d %H:%M"), PROMPT_VERSION, f"k={TOP_K}", LISTINGS_FILE,
-                            f"routing {rt_score}", f"retrieval {ret_score}", f"answer {ans_score}", note, " | ".join(failures)])
+                            f"routing {rt_score}", f"retrieval {ret_score}", f"answer {ans_score}", f"errors {errors}", note, " | ".join(failures)])
 print("Saved to eval_history.csv")
