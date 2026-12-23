@@ -1,2 +1,4 @@
 2026-12-23 11:59,k=4,data/listings.csv,vector recall 12/12 mrr 0.90,hybrid recall 11/12 mrr 0.88,v12 hybrid vs vector - 5,Can I visit a property on Sunday? (broke)
 2026-12-23 12:00,k=4,data/listings_large.csv,vector recall 12/12 mrr 0.90,hybrid recall 12/12 mrr 0.90,v12 hybrid vs vector - 60,
+2026-12-23 13:12,k=4,data/listings.csv,vector recall 17/17 mrr 0.93,hybrid recall 16/17 mrr 0.91,"v13 keyword cases, before stemming - 5",Can I visit a property on Sunday? (broke)
+2026-12-23 13:14,k=4,data/listings_large.csv,vector recall 17/17 mrr 0.93,hybrid recall 17/17 mrr 0.93,"v13 keyword cases, before stemming - 60",

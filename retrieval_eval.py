@@ -13,6 +13,7 @@ Both modes run on the same questions, so the comparison is side by side:
 """
 import csv
 import sys
+import time
 from datetime import datetime
 
 from rag import retrieve, TOP_K
@@ -20,6 +21,7 @@ from listings import LISTINGS_FILE
 from eval_cases import CASES
 
 MODES = ["vector", "hybrid"]
+DELAY = 4   # free tier: 100 embed requests/min, and the 60-listing index alone uses ~70
 
 cases = [c for c in CASES
          if c.get("expect") and not c.get("history") and c.get("route", "knowledge") == "knowledge"]
@@ -51,6 +53,7 @@ for i, case in enumerate(cases, 1):
             print(f"        {mode}: expected {case['expect']} ranks {ranks}, got {ids}")
     if row["vector"][0] != row["hybrid"][0]:
         changed.append(f"{case['q']} ({'fixed' if row['hybrid'][0] else 'broke'})")
+    time.sleep(DELAY)
 
 n = len(cases)
 summary = {m: (f"{totals[m]['hits']}/{n}", f"{totals[m]['rr'] / n:.2f}") for m in MODES}
