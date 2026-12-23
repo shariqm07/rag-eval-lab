@@ -1,0 +1,2 @@
+2026-12-23 11:59,k=4,data/listings.csv,vector recall 12/12 mrr 0.90,hybrid recall 11/12 mrr 0.88,v12 hybrid vs vector - 5,Can I visit a property on Sunday? (broke)
+2026-12-23 12:00,k=4,data/listings_large.csv,vector recall 12/12 mrr 0.90,hybrid recall 12/12 mrr 0.90,v12 hybrid vs vector - 60,
