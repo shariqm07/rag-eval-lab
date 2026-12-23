@@ -2,7 +2,7 @@
 
 A hands-on project for learning how to build RAG (Retrieval-Augmented Generation) systems properly: **measure every change, find which layer is failing, and fix the cause instead of patching the symptom.**
 
-The domain is a small fictional real estate agency in Lahore. The bot answers questions about policies, the buying process and property listings in **English, Urdu and Roman Urdu**.
+The domain is a small fictional real estate agency in Lahore. The bot answers questions about policies, the buying process and property listings in **English, Urdu and Roman Urdu**, and handles follow-up questions in a conversation.
 
 > All data in this repo is synthetic and made up for learning. "Skyline Estates" is not a real agency.
 
@@ -12,7 +12,8 @@ The domain is a small fictional real estate agency in Lahore. The bot answers qu
 
 ```mermaid
 flowchart TD
-    Q[User question] --> R{Router<br/>LLM structured output}
+    Q[User message + chat history] --> C[Condense<br/>follow-up to standalone question]
+    C --> R{Router<br/>LLM structured output}
     R -->|listing_search<br/>+ extracted filters| L[listings.py<br/>exact filter + sort over ALL rows]
     R -->|knowledge| V[Vector search<br/>top-4 semantic units]
     L -->|0 matches| NM[No-match message<br/>in code]
@@ -31,6 +32,7 @@ flowchart TD
 
 | Decision | Done by | Why |
 |---|---|---|
+| Resolve follow-ups ("is it negotiable?") into standalone questions | LLM | Only step that sees chat history; everything after it is unchanged |
 | Understand the question, choose a route, extract filters | LLM | Understanding language is what LLMs are good at |
 | Filter and sort listings (price, area, type, status) | Code | Must be exact across every record |
 | Answer from retrieved context | LLM | Wording and synthesis |
@@ -47,8 +49,8 @@ flowchart TD
 │   └── listings_large.csv    # 60 properties (stress test)
 ├── chunker.py                # handbook -> semantic units; listings -> one doc per property
 ├── listings.py               # exact listing search (pure code, no LLM)
-├── rag.py                    # router + two answer paths + structured output
-├── eval.py                   # 20-case golden set, scored on 3 layers
+├── rag.py                    # memory (condense) + router + two answer paths + structured output
+├── eval.py                   # 26-case golden set (incl. multi-turn), scored on 3 layers
 ├── eval_history.csv          # every eval run, logged automatically
 └── experiments/              # early learning scripts (loaders, embeddings)
 ```
@@ -65,7 +67,9 @@ flowchart TD
 | **Retrieval** | Did the expected chunk / listing IDs come back? |
 | **Answer** | Is `found` correct, does the answer contain the key facts, is the language right? |
 
-The golden set covers single facts, multi-item comparisons, aggregate questions ("cheapest available house"), Roman Urdu, and questions the bot **must refuse** (a city with no listings, a property ID that doesn't exist, a follow-up with no context, an off-topic question).
+The golden set covers single facts, multi-item comparisons, aggregate questions ("cheapest available house"), Roman Urdu, questions the bot **must refuse** (a city with no listings, a property ID that doesn't exist, a follow-up with no context, an off-topic question), and **multi-turn conversations**: follow-ups that must be resolved from history, and new topics that must **not** inherit the previous one (context bleeding).
+
+Network or API failures are retried once, and anything that still fails is reported as `ERR`, separately from quality scores.
 
 ### Eval history: what each change did
 
@@ -81,6 +85,8 @@ The golden set covers single facts, multi-item comparisons, aggregate questions 
 | v8 @ 60 listings | Stress test | Retrieval 13/15, Answer 18/20 | Top-k similarity **cannot** answer "cheapest" across many records. It confidently named a 9.8 Cr house instead of 4.2 Cr |
 | v9 | **Router + exact listing search in code** | Routing 15/15, Retrieval 15/15, Answer 19/20 | Aggregate questions exact at any scale |
 | v10 | Prompt rule for partial or conflicting context | **20/20 on 5 and 60 listings** | Fix a *category* of failure (over-refusal), not a single question |
+| v11 | **Conversation memory:** condense step + 6 multi-turn cases | Routing 17/18, Answer 24/26 | Memory and context-bleeding cases passed. One failure was a **wrong test expectation**: the bot's answer was better than expected. The other was the v10 rule lost when a file was replaced |
+| v11.1 | Restored the v10 rule, corrected the test | **Routing 17/17, Retrieval 20/20, Answer 25/25** (+1 network error) | Check `git diff` after replacing files. Separate infrastructure errors from quality failures |
 
 ### Key lessons
 
@@ -91,6 +97,8 @@ The golden set covers single facts, multi-item comparisons, aggregate questions 
 5. **Keep the prompt small. Put deterministic logic in code.**
 6. **Keep a technique only if the eval shows it helps.** Query rewriting was removed for this reason.
 7. **Stress-test with more data.** The aggregate-question failure only appeared at 60 listings.
+8. **Evals can be wrong too.** Before changing the system, check whether the expectation is right.
+9. **Memory is one step at the front.** Rewrite follow-ups into standalone questions and keep the rest of the pipeline unchanged. Test that new topics don't inherit old context.
 
 ---
 
@@ -110,7 +118,7 @@ Get a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apik
 
 ```bash
 python chunker.py                   # print every indexed unit with its ID
-python rag.py                       # ask questions interactively (shows route, filters, sources)
+python rag.py                       # chat interactively (shows standalone rewrite, route, filters, sources; type 'new' to reset)
 python eval.py "what you changed"   # run the eval (5 listings)
 
 # stress test with 60 listings
@@ -121,14 +129,13 @@ LISTINGS_FILE=data/listings_large.csv python eval.py "stress test"
 
 ## Limitations
 
-- 20 test cases on a small synthetic dataset, usually run once. Some cases were flaky between runs, so a production setup should run each case several times and report a pass rate.
-- No conversation memory yet, so follow-up questions like "what about its price?" are refused by design.
+- 26 test cases on a small synthetic dataset, usually run once. Some cases were flaky between runs, so a production setup should run each case several times and report a pass rate.
+- Multi-turn cases use fixed history. Long conversations (beyond the last 3 turns) are not tested.
 - The section and step splitting is written for this handbook's layout. Real documents need layout-aware parsing (for example, converting PDFs to Markdown first).
 - In-memory vector store, rebuilt on every run.
 
 ## Next
 
-- Conversation memory (query rewriting from chat history)
 - Hybrid search (BM25 + vectors)
 - Repeated eval runs with pass rates
 - Production version in TypeScript with Postgres + pgvector, an agent with tools, and evals in CI
