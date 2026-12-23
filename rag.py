@@ -10,10 +10,40 @@ from listings import search_listings, format_results
 
 load_dotenv()
 
-PROMPT_VERSION = "v10-partial-context"
+PROMPT_VERSION = "v11.1-memory"
 TOP_K = 4
 
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
+
+# =====================================================================
+# 0. MEMORY: turn a follow-up into a standalone question
+#    Everything after this step only ever sees a standalone question.
+# =====================================================================
+MAX_TURNS = 3  # only the last few turns are needed to resolve references
+
+CONDENSE_PROMPT = """Rewrite the user's latest message as a standalone question, using the conversation ONLY to resolve references.
+Rules:
+- Replace words that point back (it, its, that one, them, which of them, uska, iski, woh, unme se) with what they refer to.
+- If the message is already standalone or starts a new topic, return it EXACTLY unchanged.
+- Never add details that are not needed to resolve a reference.
+- Keep the user's language. Do not answer. Return ONLY the rewritten question.
+
+Conversation:
+{history}
+
+Latest message: {question}"""
+
+
+def format_history(history: list) -> str:
+    return "\n".join(f"User: {u}\nAssistant: {a}" for u, a in history[-MAX_TURNS:])
+
+
+def condense(question: str, history: list) -> str:
+    if not history:                       # first message: nothing to resolve, no LLM call
+        return question
+    prompt = CONDENSE_PROMPT.format(history=format_history(history), question=question)
+    return llm.invoke(prompt).text.strip()
+
 
 # =====================================================================
 # 1. ROUTER: decide HOW to answer, and extract listing filters
@@ -98,10 +128,10 @@ def detect_language(question: str, llm_guess: str) -> str:
     return "roman_urdu" if llm_guess == "urdu" else llm_guess
 
 
-def answer_from_listings(question: str, plan: Plan) -> dict:
+def answer_from_listings(question: str, plan: Plan, user_text: str) -> dict:
     filters = {f: getattr(plan, f) for f in FILTER_FIELDS}
     total, rows = search_listings(**filters)                 # exact, over ALL records
-    language = detect_language(question, plan.language)
+    language = detect_language(user_text, plan.language)
     base = {"route": "listing_search", "filters": filters, "sources": [f"listing:{r['id']}" for r in rows]}
 
     if total == 0:                                           # decided in code, no LLM needed
@@ -111,11 +141,11 @@ def answer_from_listings(question: str, plan: Plan) -> dict:
     return {**base, "text": result.answer, "found": True, "language": language}
 
 
-def answer_from_knowledge(question: str, k: int = TOP_K) -> dict:
+def answer_from_knowledge(question: str, user_text: str, k: int = TOP_K) -> dict:
     docs = db.similarity_search(question, k=k)
     context = "\n\n".join(f"[{d.metadata['id']}]\n{d.page_content}" for d in docs)
     result = writer.invoke(KNOWLEDGE_PROMPT.format(context=context, question=question))
-    language = detect_language(question, result.language)
+    language = detect_language(user_text, result.language)
     return {
         "route": "knowledge",
         "filters": None,
@@ -126,20 +156,32 @@ def answer_from_knowledge(question: str, k: int = TOP_K) -> dict:
     }
 
 
-def ask(question: str) -> dict:
-    plan: Plan = router.invoke(ROUTER_PROMPT.format(question=question))
+def ask(question: str, history: list | None = None) -> dict:
+    """history = list of (user_message, assistant_reply) pairs, oldest first."""
+    standalone = condense(question, history or [])                     # 0. memory
+    plan: Plan = router.invoke(ROUTER_PROMPT.format(question=standalone))  # 1. route
     if plan.route == "listing_search":
-        return answer_from_listings(question, plan)
-    return answer_from_knowledge(question)
+        result = answer_from_listings(standalone, plan, user_text=question)
+    else:
+        result = answer_from_knowledge(standalone, user_text=question)
+    return {**result, "standalone": standalone}
 
 
 if __name__ == "__main__":
+    history = []
     while True:
-        q = input("Your question (or 'exit'): ")
+        q = input("Your question ('exit' to quit, 'new' to reset): ")
         if q.lower() == "exit":
             break
-        r = ask(q)
+        if q.lower() == "new":
+            history = []
+            print("   (conversation reset)\n")
+            continue
+        r = ask(q, history)
+        history.append((q, r["text"]))
         print(f"A: {r['text']}\n   route={r['route']} found={r['found']} lang={r['language']}")
+        if r["standalone"] != q:
+            print(f"   standalone={r['standalone']}")
         if r["filters"]:
             print(f"   filters={ {k: v for k, v in r['filters'].items() if v is not None} }")
         print(f"   sources={r['sources']}\n")
