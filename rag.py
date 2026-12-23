@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Literal, Optional
 
@@ -7,11 +8,15 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGener
 from langchain_core.vectorstores import InMemoryVectorStore
 from chunker import build_documents
 from listings import search_listings, format_results
+from hybrid import BM25, rrf
 
 load_dotenv()
 
-PROMPT_VERSION = "v11.1-memory"
+PROMPT_VERSION = "v12-hybrid"
 TOP_K = 4
+CANDIDATES = 10   # each retriever proposes this many before fusion
+# Compare without editing code:  RETRIEVAL_MODE=vector python eval.py "..."
+RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")   # "hybrid" or "vector"
 
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
@@ -75,8 +80,18 @@ Question: {question}"""
 # =====================================================================
 # 2. KNOWLEDGE path: RAG over handbook units + property documents
 # =====================================================================
+documents = build_documents()
 emb = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
-db = InMemoryVectorStore.from_documents(build_documents(), emb)
+db = InMemoryVectorStore.from_documents(documents, emb)   # meaning
+bm25 = BM25(documents)                                       # exact words
+
+
+def retrieve(question: str, k: int = TOP_K, mode: str = RETRIEVAL_MODE):
+    if mode == "vector":
+        return db.similarity_search(question, k=k)
+    vector_hits = db.similarity_search(question, k=CANDIDATES)
+    keyword_hits = bm25.search(question, k=CANDIDATES)
+    return rrf([vector_hits, keyword_hits], key=lambda d: d.metadata["id"])[:k]
 
 # =====================================================================
 # 3. ANSWER writing (shared by both paths)
@@ -142,7 +157,7 @@ def answer_from_listings(question: str, plan: Plan, user_text: str) -> dict:
 
 
 def answer_from_knowledge(question: str, user_text: str, k: int = TOP_K) -> dict:
-    docs = db.similarity_search(question, k=k)
+    docs = retrieve(question, k)
     context = "\n\n".join(f"[{d.metadata['id']}]\n{d.page_content}" for d in docs)
     result = writer.invoke(KNOWLEDGE_PROMPT.format(context=context, question=question))
     language = detect_language(user_text, result.language)

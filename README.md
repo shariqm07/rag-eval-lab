@@ -49,9 +49,13 @@ flowchart TD
 │   └── listings_large.csv    # 60 properties (stress test)
 ├── chunker.py                # handbook -> semantic units; listings -> one doc per property
 ├── listings.py               # exact listing search (pure code, no LLM)
+├── hybrid.py                 # hand-written BM25 + Reciprocal Rank Fusion
 ├── rag.py                    # memory (condense) + router + two answer paths + structured output
-├── eval.py                   # 26-case golden set (incl. multi-turn), scored on 3 layers
+├── eval_cases.py             # 26-case golden set (incl. multi-turn), shared by both evals
+├── eval.py                   # end-to-end eval, scored on 3 layers (uses chat calls)
+├── retrieval_eval.py         # retrieval-only eval: vector vs hybrid, recall@k + MRR (embeddings only)
 ├── eval_history.csv          # every eval run, logged automatically
+├── retrieval_history.csv     # every retrieval eval run
 └── experiments/              # early learning scripts (loaders, embeddings)
 ```
 
@@ -119,7 +123,8 @@ Get a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apik
 ```bash
 python chunker.py                   # print every indexed unit with its ID
 python rag.py                       # chat interactively (shows standalone rewrite, route, filters, sources; type 'new' to reset)
-python eval.py "what you changed"   # run the eval (5 listings)
+python eval.py "what you changed"   # run the full eval (5 listings)
+python retrieval_eval.py "change"   # retrieval only: vector vs hybrid, no chat calls
 
 # stress test with 60 listings
 LISTINGS_FILE=data/listings_large.csv python eval.py "stress test"
@@ -134,9 +139,17 @@ LISTINGS_FILE=data/listings_large.csv python eval.py "stress test"
 - The section and step splitting is written for this handbook's layout. Real documents need layout-aware parsing (for example, converting PDFs to Markdown first).
 - In-memory vector store, rebuilt on every run.
 
+## Known structural shortcuts (fix in the production version)
+
+This lab is kept flat on purpose. The TypeScript product should start with these fixed:
+
+- [ ] **Split `rag.py`:** it holds memory, router, prompts, retrieval setup and both answer paths. Separate `prompts`, `retrieval` and `pipeline` modules.
+- [ ] **No import side effects:** importing `rag.py` builds the index and calls the embeddings API. Initialise explicitly (a `createPipeline(config)` style factory).
+- [ ] **One config module:** `LISTINGS_FILE` (listings.py), `RETRIEVAL_MODE` (rag.py) and model names are scattered or hardcoded. Load everything from one validated settings module.
+- [ ] **Folder layout:** `src/`, `evals/`, `data/`, with evals running in CI.
+
 ## Next
 
-- Hybrid search (BM25 + vectors)
 - Repeated eval runs with pass rates
 - Production version in TypeScript with Postgres + pgvector, an agent with tools, and evals in CI
 

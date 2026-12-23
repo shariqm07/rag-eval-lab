@@ -13,3 +13,4 @@
 2026-12-22 19:01,v10-partial-context,k=4,data/listings.csv,routing 15/15,retrieval 15/15,answer 20/20,v10 partial context - 5,
 2026-12-23 01:00,v11-memory,k=4,data/listings.csv,routing 17/18,retrieval 19/19,answer 24/26,v11 memory,Can I visit a property on Sunday? | Which of them is available?
 2026-12-23 01:11,v11.1-memory,k=4,data/listings.csv,routing 17/17,retrieval 20/20,answer 25/26,v11.1 memory + restored partial-context rule,How long does the transfer take?
+2026-12-23 10:51,v12-hybrid,vector,k=4,data/listings_large.csv,routing 17/17,retrieval 20/20,answer 25/26,errors 0,v12 vector baseline - 60,Do you sell cars?
