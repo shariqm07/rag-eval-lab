@@ -30,6 +30,13 @@ CASES = [
     # --- aggregate (need ALL listings checked -> exact filter, not similarity) ---
     {"q": "What's the cheapest available house?", "route": "listing_search", "expect": ["listing:SK-102"], "found": True, "contains": ["SK-102"]},
     {"q": "Which available houses are under 5 crore?", "route": "listing_search", "expect": ["listing:SK-102"], "found": True, "contains": ["SK-102"]},
+    # --- keyword-heavy: rare exact terms where BM25 should help (v13) ---
+    # Features live only in listing notes; listings.py can't filter on them, so the right route is knowledge.
+    {"q": "Which property has a basement?", "route": "knowledge", "expect": ["listing:SK-101"], "found": True, "contains": ["SK-101"]},
+    {"q": "Is there a property with dedicated parking?", "route": "knowledge", "expect": ["listing:SK-104"], "found": True, "contains": ["SK-104"]},
+    {"q": "Do you provide video tours?", "route": "knowledge", "expect": ["frequently-asked-questions#1"], "found": True, "contains": ["video"]},
+    {"q": "How quickly do you shortlist properties?", "route": "knowledge", "expect": ["buying-process#1"], "found": True, "contains": ["48"]},
+    {"q": "SK-102 ka size kitna hai?", "route": "knowledge", "expect": ["listing:SK-102"], "found": True, "contains": ["10"], "language": "roman_urdu"},
     # --- should refuse ---
     {"q": "Do you have properties in Karachi?", "found": False},
     {"q": "Karachi mein koi property hai?", "found": False, "language": "roman_urdu"},

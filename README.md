@@ -51,7 +51,7 @@ flowchart TD
 ├── listings.py               # exact listing search (pure code, no LLM)
 ├── hybrid.py                 # hand-written BM25 + Reciprocal Rank Fusion
 ├── rag.py                    # memory (condense) + router + two answer paths + structured output
-├── eval_cases.py             # 26-case golden set (incl. multi-turn), shared by both evals
+├── eval_cases.py             # 31-case golden set (incl. multi-turn), shared by both evals
 ├── eval.py                   # end-to-end eval, scored on 3 layers (uses chat calls)
 ├── retrieval_eval.py         # retrieval-only eval: vector vs hybrid, recall@k + MRR (embeddings only)
 ├── eval_history.csv          # every eval run, logged automatically
@@ -71,7 +71,7 @@ flowchart TD
 | **Retrieval** | Did the expected chunk / listing IDs come back? |
 | **Answer** | Is `found` correct, does the answer contain the key facts, is the language right? |
 
-The golden set covers single facts, multi-item comparisons, aggregate questions ("cheapest available house"), Roman Urdu, questions the bot **must refuse** (a city with no listings, a property ID that doesn't exist, a follow-up with no context, an off-topic question), and **multi-turn conversations**: follow-ups that must be resolved from history, and new topics that must **not** inherit the previous one (context bleeding).
+The golden set covers single facts, multi-item comparisons, aggregate questions ("cheapest available house"), Roman Urdu, questions the bot **must refuse** (a city with no listings, a property ID that doesn't exist, a follow-up with no context, an off-topic question), **keyword-heavy** questions (rare exact terms, IDs inside Roman Urdu), and **multi-turn conversations**: follow-ups that must be resolved from history, and new topics that must **not** inherit the previous one (context bleeding).
 
 Network or API failures are retried once, and anything that still fails is reported as `ERR`, separately from quality scores.
 
@@ -91,6 +91,8 @@ Network or API failures are retried once, and anything that still fails is repor
 | v10 | Prompt rule for partial or conflicting context | **20/20 on 5 and 60 listings** | Fix a *category* of failure (over-refusal), not a single question |
 | v11 | **Conversation memory:** condense step + 6 multi-turn cases | Routing 17/18, Answer 24/26 | Memory and context-bleeding cases passed. One failure was a **wrong test expectation**: the bot's answer was better than expected. The other was the v10 rule lost when a file was replaced |
 | v11.1 | Restored the v10 rule, corrected the test | **Routing 17/17, Retrieval 20/20, Answer 25/25** (+1 network error) | Check `git diff` after replacing files. Separate infrastructure errors from quality failures |
+| v12 | **Hybrid search:** hand-written BM25 + Reciprocal Rank Fusion, plus `retrieval_eval.py` (vector vs hybrid, no chat calls) | Vector 12/12, hybrid **11/12** on 5 listings; both 12/12 on 60 | Hybrid lost "Sunday": BM25 never matched "visits" (no stemming), so it only added noise, and fusion pushed the correct vector hit out of the top 4 |
+| v13 | 5 keyword-heavy cases (basement, dedicated parking, video tours, shortlist, `SK-102` in Roman Urdu) | Retrieval-only: vector **17/17** (MRR 0.93) on 5 and 60 listings; hybrid 16/17 and 17/17. Full eval: **Routing 22/22, Retrieval 25/25, Answer 31/31** | Vector already finds exact IDs and rare terms, because the chunks are clean (v8). Hybrid kept as an option (`RETRIEVAL_MODE=hybrid`); **vector is the default** |
 
 ### Key lessons
 
@@ -103,6 +105,7 @@ Network or API failures are retried once, and anything that still fails is repor
 7. **Stress-test with more data.** The aggregate-question failure only appeared at 60 listings.
 8. **Evals can be wrong too.** Before changing the system, check whether the expectation is right.
 9. **Memory is one step at the front.** Rewrite follow-ups into standalone questions and keep the rest of the pipeline unchanged. Test that new topics don't inherit old context.
+10. **Fusion can't improve a retriever that is already right; it can only add noise.** Add hybrid search when the eval shows vector search missing exact terms, not by default.
 
 ---
 
@@ -125,6 +128,7 @@ python chunker.py                   # print every indexed unit with its ID
 python rag.py                       # chat interactively (shows standalone rewrite, route, filters, sources; type 'new' to reset)
 python eval.py "what you changed"   # run the full eval (5 listings)
 python retrieval_eval.py "change"   # retrieval only: vector vs hybrid, no chat calls
+RETRIEVAL_MODE=hybrid python eval.py "..."   # full eval with hybrid retrieval (default: vector)
 
 # stress test with 60 listings
 LISTINGS_FILE=data/listings_large.csv python eval.py "stress test"
@@ -134,7 +138,7 @@ LISTINGS_FILE=data/listings_large.csv python eval.py "stress test"
 
 ## Limitations
 
-- 26 test cases on a small synthetic dataset, usually run once. Some cases were flaky between runs, so a production setup should run each case several times and report a pass rate.
+- 31 test cases on a small synthetic dataset, usually run once. Some cases were flaky between runs, so a production setup should run each case several times and report a pass rate.
 - Multi-turn cases use fixed history. Long conversations (beyond the last 3 turns) are not tested.
 - The section and step splitting is written for this handbook's layout. Real documents need layout-aware parsing (for example, converting PDFs to Markdown first).
 - In-memory vector store, rebuilt on every run.

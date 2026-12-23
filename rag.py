@@ -12,11 +12,11 @@ from hybrid import BM25, rrf
 
 load_dotenv()
 
-PROMPT_VERSION = "v12-hybrid"
+PROMPT_VERSION = "v13-vector"
 TOP_K = 4
 CANDIDATES = 10   # each retriever proposes this many before fusion
 # Compare without editing code:  RETRIEVAL_MODE=vector python eval.py "..."
-RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")   # "hybrid" or "vector"
+RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "vector")   # "vector" or "hybrid" (v13: hybrid showed no gain)
 
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
