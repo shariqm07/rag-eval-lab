@@ -1,21 +1,16 @@
 """Listings = structured data. Questions like "cheapest", "under 5 crore", "in Bahria"
 must check EVERY record exactly, so they are answered by CODE, not by similarity search.
+Pure code: no LLM, no API, no settings. The caller loads the rows once and passes them in.
 """
 import csv
-import os
+from pathlib import Path
 
-LISTINGS_FILE = os.getenv("LISTINGS_FILE", "data/listings.csv")
 AREA_STOPWORDS = {"lahore", "phase", "town", "society", "block"}
 
-_rows = None
 
-
-def load_rows() -> list[dict]:
-    global _rows
-    if _rows is None:
-        with open(LISTINGS_FILE, newline="", encoding="utf-8") as f:
-            _rows = [{**r, "price_crore": float(r["price_crore"])} for r in csv.DictReader(f)]
-    return _rows
+def load_rows(path: Path) -> list[dict]:
+    with open(path, newline="", encoding="utf-8") as f:
+        return [{**r, "price_crore": float(r["price_crore"])} for r in csv.DictReader(f)]
 
 
 def area_matches(wanted: str, actual: str) -> bool:
@@ -24,7 +19,7 @@ def area_matches(wanted: str, actual: str) -> bool:
     return all(t in actual.lower() for t in tokens) if tokens else True
 
 
-def search_listings(type=None, area=None, status=None, min_price_crore=None,
+def search_listings(rows: list[dict], type=None, area=None, status=None, min_price_crore=None,
                     max_price_crore=None, sort=None, limit=10):
     """Exact filter + sort over ALL listings. Returns (total_matches, top rows)."""
     def ok(r):
@@ -40,7 +35,7 @@ def search_listings(type=None, area=None, status=None, min_price_crore=None,
             return False
         return True
 
-    matched = [r for r in load_rows() if ok(r)]
+    matched = [r for r in rows if ok(r)]
     if sort in ("price_asc", "price_desc"):
         matched.sort(key=lambda r: r["price_crore"], reverse=(sort == "price_desc"))
     return len(matched), matched[:limit]

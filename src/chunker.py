@@ -10,6 +10,7 @@ Every chunk gets a stable `id` so the eval can check retrieval precisely.
 """
 import csv
 import re
+from pathlib import Path
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -62,13 +63,13 @@ def handbook_chunks_from_text(text: str, source: str, max_size: int = 800) -> li
     return docs
 
 
-def load_handbook(path: str) -> list[Document]:
+def load_handbook(path: Path) -> list[Document]:
     from langchain_community.document_loaders import PyPDFLoader
-    pages = PyPDFLoader(path).load()
-    return handbook_chunks_from_text("\n".join(p.page_content for p in pages), path)
+    pages = PyPDFLoader(str(path)).load()
+    return handbook_chunks_from_text("\n".join(p.page_content for p in pages), path.name)
 
 
-def load_listings(path: str) -> list[Document]:
+def load_listings(path: Path) -> list[Document]:
     docs = []
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -79,17 +80,18 @@ def load_listings(path: str) -> list[Document]:
                 metadata={"id": f"listing:{row['id']}", "doc_type": "listing",
                           "property_id": row["id"], "area": row["area"], "type": row["type"],
                           "price_crore": float(row["price_crore"]), "status": row["status"],
-                          "source": path},
+                          "source": path.name},
             ))
     return docs
 
 
-def build_documents() -> list[Document]:
-    # Switch datasets without editing code:  LISTINGS_FILE=data/listings_large.csv python eval.py "..."
-    from listings import LISTINGS_FILE   # one place decides which file is used
-    return load_handbook("data/sample.pdf") + load_listings(LISTINGS_FILE)
+def build_documents(handbook_file: Path, listings_file: Path) -> list[Document]:
+    return load_handbook(handbook_file) + load_listings(listings_file)
 
 
 if __name__ == "__main__":
-    for d in build_documents():
+    # python -m src.chunker   -> print every indexed unit with its ID (no API calls)
+    from src.config import load_settings
+    settings = load_settings()
+    for d in build_documents(settings.handbook_file, settings.listings_file):
         print(f"\n[{d.metadata['id']}]\n{d.page_content}")
