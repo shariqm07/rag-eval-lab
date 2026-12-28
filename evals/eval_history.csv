@@ -16,3 +16,4 @@
 2026-12-23 10:51,v12-hybrid,vector,k=4,data/listings_large.csv,routing 17/17,retrieval 20/20,answer 25/26,errors 0,v12 vector baseline - 60,Do you sell cars?
 2026-12-23 13:41,v13-vector,vector,k=4,data/listings.csv,routing 22/22,retrieval 25/25,answer 31/31,errors 0,v13 vector default + keyword cases - 5,
 2026-12-28 23:45,v14-structure,vector,k=4,data/listings.csv,routing 22/22,retrieval 25/25,answer 31/31,errors 0,"v14 restructure: src/ evals/ config, no behaviour change - 5",
+2026-12-29 00:34,v14-structure,vector,k=4,data/listings.csv,routing 22/22,retrieval 25/25,answer 30/31,errors 0,v14 refactor regression check,ghar ki qeemat kya hai SK-104 ki?
